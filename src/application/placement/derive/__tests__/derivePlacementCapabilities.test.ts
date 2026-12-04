@@ -7,6 +7,7 @@ describe('derivePlacementCapabilities', () => {
         const stats: PlacementStats = {
             remainingShips: 2,
             remainingShipTypes: ['carrier', 'destroyer'],
+            isComplete: false,
         };
 
         expect(derivePlacementCapabilities(stats, null)).toEqual({
@@ -18,6 +19,7 @@ describe('derivePlacementCapabilities', () => {
         const stats: PlacementStats = {
             remainingShips: 0,
             remainingShipTypes: [],
+            isComplete: true,
         };
 
         expect(derivePlacementCapabilities(stats, null)).toEqual({
@@ -29,6 +31,7 @@ describe('derivePlacementCapabilities', () => {
         const stats: PlacementStats = {
             remainingShips: 0,
             remainingShipTypes: [],
+            isComplete: true,
         };
 
         expect(derivePlacementCapabilities(stats, 'carrier')).toEqual({
@@ -40,6 +43,7 @@ describe('derivePlacementCapabilities', () => {
         const stats: PlacementStats = {
             remainingShips: 2,
             remainingShipTypes: ['carrier', 'destroyer'],
+            isComplete: false,
         };
 
         expect(derivePlacementCapabilities(stats, 'battleship')).toEqual({

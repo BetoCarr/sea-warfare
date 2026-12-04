@@ -32,7 +32,6 @@ function buildPlacement(ship: BaseShip): ShipPlacement {
 }
 
 describe('derivePlacementStats', () => {
-
     it('returns all required ships as remaining when no ships are placed', () => {
         const stats = derivePlacementStats({
             placements: [],
@@ -52,6 +51,7 @@ describe('derivePlacementStats', () => {
                 'cruiser',
                 'destroyer',
             ],
+            isComplete: false,
         });
     });
 
@@ -75,6 +75,7 @@ describe('derivePlacementStats', () => {
                 'battleship',
                 'destroyer',
             ],
+            isComplete: false,
         });
     });
 
@@ -97,6 +98,7 @@ describe('derivePlacementStats', () => {
         expect(stats).toEqual({
             remainingShips: 0,
             remainingShipTypes: [],
+            isComplete: true,
         });
     });
 
@@ -117,5 +119,30 @@ describe('derivePlacementStats', () => {
             'cruiser',
         ]);
         expect(stats.remainingShips).toBe(2);
+        expect(stats.isComplete).toBe(false);
+    });
+
+    it('returns no remaining ships but is incomplete when a required ship is duplicated', () => {
+        const stats = derivePlacementStats({
+            placements: [
+                buildPlacement(carrier),
+                buildPlacement(battleship),
+                buildPlacement(cruiser),
+                buildPlacement(destroyer),
+                buildPlacement(carrier),
+            ],
+            requiredFleet: [
+                carrier,
+                battleship,
+                cruiser,
+                destroyer,
+            ],
+        });
+
+        expect(stats).toEqual({
+            remainingShips: 0,
+            remainingShipTypes: [],
+            isComplete: false,
+        });
     });
 });
