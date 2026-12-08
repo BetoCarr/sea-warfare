@@ -50,4 +50,16 @@ describe('derivePlacementCapabilities', () => {
             canConfirmFleet: false,
         });
     });
+
+    it('does not allow fleet confirmation when there are no remaining ships but the fleet is incomplete', () => {
+        const stats: PlacementStats = {
+            remainingShips: 0,
+            remainingShipTypes: [],
+            isComplete: false,
+        };
+
+        expect(derivePlacementCapabilities(stats, null)).toEqual({
+            canConfirmFleet: false,
+        });
+    });
 });

@@ -8,7 +8,7 @@ export function derivePlacementCapabilities(
 ): PlacementCapabilities {
     return {
         canConfirmFleet:
-            stats.remainingShips === 0 &&
+            stats.isComplete &&
             selectedShipType === null,
     };
 }
