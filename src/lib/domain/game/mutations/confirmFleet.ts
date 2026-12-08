@@ -23,7 +23,7 @@ export function confirmFleet({
 
     const { isComplete } = evaluateFleetCompletion({
         placements,
-        requiredFleet: STANDARD_FLEET,
+        requiredFleet,
     });
 
     if (!isComplete) {
