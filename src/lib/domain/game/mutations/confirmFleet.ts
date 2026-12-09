@@ -1,7 +1,7 @@
 import { GamePhase } from '../models/GamePhase';
 import { GameStatus } from '../models/GameStatus';
 
-import { isFleetComplete } from '../rules/isFleetComplete';
+import { evaluateFleetCompletion } from '../../game/rules/evaluateFleetCompletion';
 
 import { STANDARD_FLEET } from '@/lib/domain/ships/models/StandardFleet';
 
@@ -20,7 +20,13 @@ export function confirmFleet({
     placements,
     requiredFleet = STANDARD_FLEET,
 }: ConfirmFleetParams): GameState {
-    if (!isFleetComplete({ placements, requiredFleet })) {
+
+    const { isComplete } = evaluateFleetCompletion({
+        placements,
+        requiredFleet,
+    });
+
+    if (!isComplete) {
         return game;
     }
 
