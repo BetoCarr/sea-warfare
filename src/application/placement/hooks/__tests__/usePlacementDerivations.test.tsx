@@ -123,8 +123,33 @@ describe('usePlacementDerivations', () => {
 
         expect(derivations.stats.remainingShips).toBe(0);
         expect(derivations.stats.remainingShipTypes).toEqual([]);
+        expect(derivations.stats.isComplete).toBe(true);
         expect(derivations.capabilities.canConfirmFleet).toBe(true);
         expect(derivations.instruction).toBe('Confirm fleet');
+
+        harness.unmount();
+    });
+
+    it('reports an incomplete fleet and disables confirmation when a complete fleet contains a duplicate placement', () => {
+        useGameplayStore.setState({
+            playerPlacements: [
+                ...createCompleteFleetPlacements(),
+                {
+                    ship: carrier,
+                    origin: { row: 5, col: 0 },
+                    orientation: 'horizontal',
+                },
+            ],
+        });
+
+        const harness = createHookHarness();
+
+        const derivations = harness.getCurrent();
+
+        expect(derivations.stats.remainingShips).toBe(0);
+        expect(derivations.stats.remainingShipTypes).toEqual([]);
+        expect(derivations.stats.isComplete).toBe(false);
+        expect(derivations.capabilities.canConfirmFleet).toBe(false);
 
         harness.unmount();
     });

@@ -140,6 +140,52 @@ describe('useGameplayStore', () => {
         });
     });
 
+    it('should not confirm the fleet when a complete fleet contains a duplicate placement', () => {
+        const store = useGameplayStore.getState();
+        const placements: ShipPlacement[] = [
+            {
+                ship: { type: 'carrier', size: 5 },
+                origin: { row: 0, col: 0 },
+                orientation: 'horizontal',
+            },
+            {
+                ship: { type: 'battleship', size: 4 },
+                origin: { row: 2, col: 0 },
+                orientation: 'horizontal',
+            },
+            {
+                ship: { type: 'cruiser', size: 3 },
+                origin: { row: 4, col: 0 },
+                orientation: 'horizontal',
+            },
+            {
+                ship: { type: 'submarine', size: 3 },
+                origin: { row: 6, col: 0 },
+                orientation: 'horizontal',
+            },
+            {
+                ship: { type: 'destroyer', size: 2 },
+                origin: { row: 8, col: 0 },
+                orientation: 'horizontal',
+            },
+            {
+                ship: { type: 'carrier', size: 5 },
+                origin: { row: 10, col: 0 },
+                orientation: 'horizontal',
+            },
+        ];
+
+        store.setGame({ phase: GamePhase.PLACEMENT });
+        store.setPlayerPlacements(placements);
+
+        store.confirmFleet();
+
+        expect(useGameplayStore.getState().game).toEqual({
+            phase: GamePhase.PLACEMENT,
+        });
+        expect(useGameplayStore.getState().playerPlacements).toEqual(placements);
+    });
+
     it('should reset gameplay state to initial values', () => {
         const store = useGameplayStore.getState();
 

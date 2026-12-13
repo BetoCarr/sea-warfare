@@ -154,7 +154,7 @@ export type PlacementContract = {
 - **`capabilities`** describes the placement actions currently available to the application.
 - **`instruction`** provides the placement-specific instruction associated with the current state.
 - **`feedback`** exposes an optional feedback event resulting from a placement operation.
-- **`stats`** provides placement statistics, including the remaining ship types.
+- **`stats`** provides placement statistics, including the remaining ship types and the canonical fleet completion result.
 
 ### Contract Consumption
 
@@ -290,7 +290,7 @@ The domain provides the following placement operations:
 - `removeShipPlacement()`
 - `resetPlacements()`
 
-These operations work with the fleet configuration and use `ShipType` as the identity of a placement.
+These operations work with the fleet configuration and use `ShipType` as the identity of a placement. `requiredFleet` must therefore contain unique ship types; a configuration with duplicate types is invalid and cannot produce a complete fleet.
 
 `upsertShipPlacement()` determines whether the requested operation creates a new placement or repositions an existing ship. It excludes the existing placement for the same ship type from validation, validates the proposed position against the remaining placements, and returns either a failure result or the updated placement collection.
 
@@ -325,6 +325,12 @@ A valid preview does not authorize or commit a fleet mutation. Preview derivatio
 The application layer applies the returned configuration to the gameplay store only when the domain operation succeeds.
 
 Fleet confirmation remains a separate operation that transitions the game out of the placement phase.
+
+Fleet confirmation is authorized by the domain's canonical completion rule (`evaluateFleetCompletion`). The rule considers a fleet complete only when `requiredFleet` is valid, every required type is placed, and there are no duplicate or extra placements.
+
+`requiredFleet` must contain unique ship types. Duplicate types make the configuration invalid; in that case the evaluation fails safely without throwing and returns `isComplete: false`.
+
+Application-level capabilities consume the same result. CONFIRM is enabled only when the fleet is complete and no ship is selected, so the interface cannot enable a confirmation that the domain would reject.
 
 ---
 
@@ -446,6 +452,14 @@ type PlacementCapabilities = {
 
 Currently, this model exposes a single capability: whether the player can confirm the fleet.
 
+The capability is derived from the canonical completion result:
+
+```ts
+canConfirmFleet = stats.isComplete && selectedShipType === null
+```
+
+A complete fleet is not sufficient on its own: CONFIRM remains disabled while a ship is selected.
+
 #### derivePlacementFeedback.ts
 
 `derivePlacementFeedback()` derives a transient feedback message from a placement mutation result.
@@ -506,12 +520,16 @@ The preview is exposed separately through `PlacementController.preview`, rather 
 type PlacementStats = {
     remainingShips: number;
     remainingShipTypes: ShipType[];
+    isComplete: boolean;
 };
 ```
+
+`isComplete` comes from the domain's canonical fleet completion rule; `derivePlacementStats()` does not recalculate completeness. `remainingShips` remains `remainingShipTypes.length` and does not by itself indicate that the fleet is valid and complete: a fleet with duplicate or extra placements can have no remaining types while still being incomplete.
 
 These statistics can serve different consumers:
 
 - Game Flow consumes `remainingShips` to compose statistics for the shared gameplay interface.
+- Placement capabilities consume `isComplete` to decide whether CONFIRM is available.
 - Placement-specific UI can consume `remainingShipTypes` and other relevant details directly through `PlacementController.contract.stats`.
 
 The statistics remain owned by Placement. Game Flow may use them to derive or compose shared presentation values, but it does not replace Placement as their source.
@@ -828,6 +846,7 @@ Domain rules answer:
 - Can a ship be placed here?
 - Which cells does this placement occupy?
 - Do placements overlap?
+- Is the fleet complete and valid for the required fleet?
 
 Application derivation answers:
 
@@ -836,6 +855,8 @@ Application derivation answers:
 - What instructions, feedback, and module-specific statistics should be exposed?
 
 Domain rules remain pure, deterministic, and authoritative.
+
+Fleet completion is a domain rule. Application derivation maps the domain result into `PlacementStats.isComplete` and `PlacementCapabilities.canConfirmFleet`; it must not infer completeness from the number of remaining ships.
 
 Application derivation uses the relevant authoritative gameplay data, temporary interaction state, and domain rules to calculate placement-specific semantic models.
 

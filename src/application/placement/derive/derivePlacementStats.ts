@@ -1,6 +1,6 @@
-import type {
-    PlacementStats,
-} from './placement-stats.types';
+import type { PlacementStats } from './placement-stats.types';
+
+import { evaluateFleetCompletion } from '@/lib/domain/game/rules/evaluateFleetCompletion';
 
 import type { ShipPlacement } from '@/lib/domain/placement/models/ShipPlacement';
 
@@ -15,21 +15,14 @@ export function derivePlacementStats({
     placements,
     requiredFleet,
 }: DerivePlacementStatsParams): PlacementStats {
-
-    const placedShipTypes = new Set(
-        placements.map(
-            placement => placement.ship.type,
-        ),
-    );
-
-    const remainingShipTypes = requiredFleet
-        .map(ship => ship.type)
-        .filter(
-            shipType => !placedShipTypes.has(shipType),
-        );
+    const completion = evaluateFleetCompletion({
+        placements,
+        requiredFleet,
+    });
 
     return {
-        remainingShips: remainingShipTypes.length,
-        remainingShipTypes
+        remainingShips: completion.remainingShipTypes.length,
+        remainingShipTypes: completion.remainingShipTypes,
+        isComplete: completion.isComplete,
     };
 }

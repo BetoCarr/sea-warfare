@@ -8,6 +8,8 @@ import { initializeGame } from '../initializeGame';
 
 import { STANDARD_FLEET } from '@/lib/domain/ships/models/StandardFleet';
 
+import { createCompleteFleetPlacements } from '@/application/placement/hooks/testing/placement-test-data';
+
 import type { GameState } from '../../models/GameState';
 import type { ShipPlacement } from '../../../placement/models/ShipPlacement';
 
@@ -87,6 +89,59 @@ describe('game domain mutations', () => {
             ];
 
             expect(confirmFleet({ game, placements })).toEqual(game);
+        });
+
+        it('transitions when a valid custom required fleet is complete', () => {
+            const game = createGameState({
+                phase: GamePhase.PLACEMENT,
+            });
+            const requiredFleet = STANDARD_FLEET.filter(
+                ship => ship.type === 'carrier' || ship.type === 'destroyer',
+            );
+            const placements: ShipPlacement[] = [
+                createPlacement('carrier', 0, 0),
+                createPlacement('destroyer', 1, 0),
+            ];
+
+            expect(confirmFleet({ game, placements, requiredFleet })).toEqual({
+                phase: GamePhase.BATTLE,
+                status: GameStatus.PLAYER_TURN,
+            });
+        });
+
+        it('does not transition when a complete fleet contains a duplicate placement', () => {
+            const game = createGameState({
+                phase: GamePhase.PLACEMENT,
+            });
+            const placements: ShipPlacement[] = [
+                createPlacement('carrier', 0, 0),
+                createPlacement('battleship', 1, 0),
+                createPlacement('cruiser', 2, 0),
+                createPlacement('submarine', 3, 0),
+                createPlacement('destroyer', 4, 0),
+                createPlacement('carrier', 5, 0),
+            ];
+
+            expect(confirmFleet({ game, placements })).toEqual(game);
+        });
+
+        it('does not transition when the required fleet contains duplicate ship types', () => {
+            const game = createGameState({
+                phase: GamePhase.PLACEMENT,
+            });
+            const carrier = STANDARD_FLEET.find(
+                ship => ship.type === 'carrier',
+            )!;
+            const requiredFleet = [carrier, carrier];
+            const placements = createCompleteFleetPlacements();
+
+            expect(() =>
+                confirmFleet({ game, placements, requiredFleet }),
+            ).not.toThrow();
+
+            expect(
+                confirmFleet({ game, placements, requiredFleet }),
+            ).toEqual(game);
         });
 
         it('does not mutate the original state object', () => {

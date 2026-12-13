@@ -31,6 +31,7 @@ const placementContent: Pick<
     stats: {
         remainingShips: 3,
         remainingShipTypes: [],
+        isComplete: false,
     },
 };
 
